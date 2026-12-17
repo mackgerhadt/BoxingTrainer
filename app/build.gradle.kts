@@ -6,8 +6,14 @@ plugins {
 
 val keystorePath = System.getenv("KEYSTORE_FILE")
 val keystorePassword = System.getenv("KEYSTORE_PASSWORD")
-val keyAliasValue = System.getenv("KEY_ALIAS")
-val keyPasswordValue = System.getenv("KEY_PASSWORD")
+val releaseKeyAlias = System.getenv("KEY_ALIAS")
+val releaseKeyPassword = System.getenv("KEY_PASSWORD")
+
+val hasReleaseSigning =
+    !keystorePath.isNullOrBlank() &&
+    !keystorePassword.isNullOrBlank() &&
+    !releaseKeyAlias.isNullOrBlank() &&
+    !releaseKeyPassword.isNullOrBlank()
 
 android {
     namespace = "com.boxingtrainer.app"
@@ -21,18 +27,13 @@ android {
         versionName = "1.0"
     }
 
-    signingConfigs {
-        if (
-            !keystorePath.isNullOrBlank() &&
-            !keystorePassword.isNullOrBlank() &&
-            !keyAliasValue.isNullOrBlank() &&
-            !keyPasswordValue.isNullOrBlank()
-        ) {
+    if (hasReleaseSigning) {
+        signingConfigs {
             create("release") {
-                storeFile = file(keystorePath)
+                storeFile = file(keystorePath!!)
                 storePassword = keystorePassword
-                keyAlias = keyAliasValue
-                keyPassword = keyPasswordValue
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
             }
         }
     }
@@ -41,18 +42,8 @@ android {
         release {
             isMinifyEnabled = false
 
-            if (
-                !keystorePath.isNullOrBlank() &&
-                !keystorePassword.isNullOrBlank() &&
-                !keyAliasValue.isNullOrBlank() &&
-                !keyPasswordValue.isNullOrBlank()
-            ) {
+            if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
-            } else {
-                throw GradleException(
-                    "Release signing variables are missing. Set KEYSTORE_FILE, " +
-                        "KEYSTORE_PASSWORD, KEY_ALIAS, and KEY_PASSWORD."
-                )
             }
         }
     }
