@@ -4,6 +4,11 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val keystorePath = System.getenv("KEYSTORE_FILE")
+val keystorePassword = System.getenv("KEYSTORE_PASSWORD")
+val keyAliasValue = System.getenv("KEY_ALIAS")
+val keyPasswordValue = System.getenv("KEY_PASSWORD")
+
 android {
     namespace = "com.boxingtrainer.app"
     compileSdk = 36
@@ -17,20 +22,17 @@ android {
     }
 
     signingConfigs {
-        create("release") {
-            storeFile = file(
-                requireNotNull(System.getenv("KEYSTORE_FILE")) {
-                    "KEYSTORE_FILE is missing"
-                }
-            )
-            storePassword = requireNotNull(System.getenv("KEYSTORE_PASSWORD")) {
-                "KEYSTORE_PASSWORD is missing"
-            }
-            keyAlias = requireNotNull(System.getenv("KEY_ALIAS")) {
-                "KEY_ALIAS is missing"
-            }
-            keyPassword = requireNotNull(System.getenv("KEY_PASSWORD")) {
-                "KEY_PASSWORD is missing"
+        if (
+            !keystorePath.isNullOrBlank() &&
+            !keystorePassword.isNullOrBlank() &&
+            !keyAliasValue.isNullOrBlank() &&
+            !keyPasswordValue.isNullOrBlank()
+        ) {
+            create("release") {
+                storeFile = file(keystorePath)
+                storePassword = keystorePassword
+                keyAlias = keyAliasValue
+                keyPassword = keyPasswordValue
             }
         }
     }
@@ -38,7 +40,20 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("release")
+
+            if (
+                !keystorePath.isNullOrBlank() &&
+                !keystorePassword.isNullOrBlank() &&
+                !keyAliasValue.isNullOrBlank() &&
+                !keyPasswordValue.isNullOrBlank()
+            ) {
+                signingConfig = signingConfigs.getByName("release")
+            } else {
+                throw GradleException(
+                    "Release signing variables are missing. Set KEYSTORE_FILE, " +
+                        "KEYSTORE_PASSWORD, KEY_ALIAS, and KEY_PASSWORD."
+                )
+            }
         }
     }
 
