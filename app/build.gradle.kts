@@ -18,12 +18,19 @@ android {
 
     signingConfigs {
         create("release") {
-            val keystorePath = System.getenv("KEYSTORE_FILE")
-            if (!keystorePath.isNullOrBlank()) {
-                storeFile = file(keystorePath)
-                storePassword = System.getenv("KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("KEY_ALIAS")
-                keyPassword = System.getenv("KEY_PASSWORD")
+            storeFile = file(
+                requireNotNull(System.getenv("KEYSTORE_FILE")) {
+                    "KEYSTORE_FILE is missing"
+                }
+            )
+            storePassword = requireNotNull(System.getenv("KEYSTORE_PASSWORD")) {
+                "KEYSTORE_PASSWORD is missing"
+            }
+            keyAlias = requireNotNull(System.getenv("KEY_ALIAS")) {
+                "KEY_ALIAS is missing"
+            }
+            keyPassword = requireNotNull(System.getenv("KEY_PASSWORD")) {
+                "KEY_PASSWORD is missing"
             }
         }
     }
@@ -31,11 +38,7 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
-
-            // Sign release builds when the GitHub Actions secrets are available.
-            if (!System.getenv("KEYSTORE_FILE").isNullOrBlank()) {
-                signingConfig = signingConfigs.getByName("release")
-            }
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 
